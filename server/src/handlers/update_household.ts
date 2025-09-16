@@ -1,16 +1,37 @@
+import { db } from '../db';
+import { householdsTable } from '../db/schema';
 import { type UpdateHouseholdInput, type Household } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function updateHousehold(input: UpdateHouseholdInput): Promise<Household> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is updating household details like name and description.
-    // Should validate that the user has admin permissions for the household.
-    return Promise.resolve({
-        id: input.id,
-        name: input.name || 'Updated Name',
-        description: input.description || null,
-        invite_code: 'ABCD123', // Placeholder
-        created_by: 1, // Placeholder
-        created_at: new Date(),
-        updated_at: new Date()
-    } as Household);
-}
+export const updateHousehold = async (input: UpdateHouseholdInput): Promise<Household> => {
+  try {
+    // Build the update object with only provided fields
+    const updateData: any = {
+      updated_at: new Date()
+    };
+
+    if (input.name !== undefined) {
+      updateData.name = input.name;
+    }
+
+    if (input.description !== undefined) {
+      updateData.description = input.description;
+    }
+
+    // Update household record
+    const result = await db.update(householdsTable)
+      .set(updateData)
+      .where(eq(householdsTable.id, input.id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`Household with id ${input.id} not found`);
+    }
+
+    return result[0];
+  } catch (error) {
+    console.error('Household update failed:', error);
+    throw error;
+  }
+};
